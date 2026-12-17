@@ -915,10 +915,13 @@ export function Pareto({
   lineas,
   formato,
   alto,
+  concepto = 'gasto',
 }: {
   lineas: LineaParetoVista[]
   formato: (n: number) => string
   alto?: number
+  /** Lo que se concentra: 'gasto' por defecto; 'total' para conteos. */
+  concepto?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const { ref, W, H, listo, estilo, estiloSvg } = useLienzo(alto)
@@ -944,7 +947,7 @@ export function Pareto({
         viewBox={`0 0 ${W} ${H}`}
         style={estiloSvg}
         role="img"
-        aria-label={`Concentracion del gasto: ${nucleo} de ${lineas.length} lineas explican el 80 % del total`}
+        aria-label={`Concentracion del ${concepto}: ${nucleo} de ${lineas.length} lineas explican el 80 % del total`}
         onMouseLeave={() => setHover(null)}
       >
         {[0, 25, 50, 75, 100].map((pct) => (
@@ -973,7 +976,7 @@ export function Pareto({
           strokeWidth={1.5}
         />
         <text x={W - M.derecha} y={py(80) - 6} textAnchor="end" fontSize={fs(10)} fontWeight={700} fill={TINTA.primaria}>
-          80 % del gasto
+          80 % del {concepto}
         </text>
 
         {/* Barras de participacion */}
@@ -1047,7 +1050,7 @@ export function Pareto({
       {hover != null && (
         <p className="hg-t-xs hg-t-sec" style={{ marginTop: 'var(--sp-xs)' }}>
           <strong>{lineas[hover].clave}</strong>: {formato(lineas[hover].importe)} ·{' '}
-          {lineas[hover].participacion.toFixed(1)} % del gasto · acumulado{' '}
+          {lineas[hover].participacion.toFixed(1)} % del {concepto} · acumulado{' '}
           {lineas[hover].acumulada.toFixed(1)} %
         </p>
       )}

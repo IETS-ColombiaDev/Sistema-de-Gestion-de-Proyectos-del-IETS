@@ -53,7 +53,23 @@ function promesa<T>(req: IDBRequest<T>): Promise<T> {
 type Oyente = (docs: DocumentoBase[]) => void
 const oyentes = new Map<string, Set<Oyente>>()
 
+/**
+ * Canal entre pestanas: en modo local, un reporte hecho en una pestana debe
+ * verse en las demas sin recargar (seguimiento en tiempo real). Con Firestore
+ * esto lo da onSnapshot; aqui lo da BroadcastChannel.
+ */
+const canal: BroadcastChannel | null =
+  typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('higep-cambios') : null
+canal?.addEventListener('message', (ev: MessageEvent<string>) => {
+  void notificarLocal(ev.data)
+})
+
 async function notificar(coleccion: string) {
+  canal?.postMessage(coleccion)
+  await notificarLocal(coleccion)
+}
+
+async function notificarLocal(coleccion: string) {
   const set = oyentes.get(coleccion)
   if (!set || set.size === 0) return
   const docs = await localAdapter.listar(coleccion)

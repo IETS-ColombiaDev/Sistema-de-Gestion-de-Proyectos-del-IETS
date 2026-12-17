@@ -16,6 +16,8 @@ const DashboardGeneral = lazy(() => import('@/modules/general/DashboardGeneral')
 const ListaProyectos = lazy(() => import('@/modules/proyectos/ListaProyectos'))
 const Ficha = lazy(() => import('@/modules/proyectos/Ficha'))
 const Equipo = lazy(() => import('@/modules/equipo/Equipo'))
+const Seguimiento = lazy(() => import('@/modules/seguimiento/Seguimiento'))
+const Desempeno = lazy(() => import('@/modules/desempeno/Desempeno'))
 const Cronograma = lazy(() => import('@/modules/cronograma/Cronograma'))
 const Gantt = lazy(() => import('@/modules/gantt/Gantt'))
 const Hitos = lazy(() => import('@/modules/hitos/Hitos'))
@@ -81,6 +83,8 @@ function Rutas() {
           <Route path="tablero" element={<Tablero />} />
           <Route path="ficha" element={<Ficha />} />
           <Route path="equipo" element={<Equipo />} />
+          <Route path="seguimiento" element={<Seguimiento />} />
+          <Route path="desempeno" element={<Desempeno />} />
           <Route path="cronograma" element={<Cronograma />} />
           <Route path="gantt" element={<Gantt />} />
           <Route path="hitos" element={<Hitos />} />

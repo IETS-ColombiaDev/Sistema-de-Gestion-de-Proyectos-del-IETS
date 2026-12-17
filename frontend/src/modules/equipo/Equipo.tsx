@@ -20,10 +20,19 @@ import { estadoColors } from '@/styles/theme'
 import { useProyecto } from '@/app/ProyectoContext'
 import { useAuth } from '@/auth/AuthContext'
 import { puedeEnProyecto } from '@/auth/permisos'
-import { eliminarEntidad, guardarEntidad, listarUsuarios } from '@/data/repo'
+import { eliminarEntidad, guardarEntidad, listarPersonal, listarUsuarios } from '@/data/repo'
 import { rutas } from '@/data/adapter'
 import { numero } from '@/lib/formato'
-import { ESTADOS_VINCULACION, type MiembroEquipo, type Usuario } from '@/domain/types'
+import {
+  ESTADOS_VINCULACION,
+  ROLES_EN_PROYECTO,
+  type MiembroEquipo,
+  type Persona,
+  type Proyecto,
+  type RolEnProyecto,
+  type Usuario,
+} from '@/domain/types'
+import { Avatar, BadgeRol } from '@/modules/seguimiento/comunes'
 
 const VACIO: Partial<MiembroEquipo> = {
   perfil: '',
@@ -53,9 +62,11 @@ export default function Equipo() {
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [guardando, setGuardando] = useState(false)
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
+  const [personal, setPersonal] = useState<Persona[]>([])
 
   useMemo(() => {
     void listarUsuarios().then(setUsuarios)
+    void listarPersonal().then(setPersonal)
   }, [])
 
   if (cargando || !datos || !resumen || !proyecto) return <Cargando />
@@ -74,6 +85,48 @@ export default function Equipo() {
     setGuardando(true)
     try {
       const u = usuarios.find((x) => x.uid === edicion.usuarioUid)
+      const esLider = edicion.rolProyecto === 'Lider de proyecto'
+      const eraLider =
+        Boolean(edicion.id) &&
+        datos.equipo.find((m) => m.id === edicion.id)?.rolProyecto === 'Lider de proyecto'
+      if (eraLider && !esLider) {
+        // El lider deja el cargo sin reemplazo: la ficha no debe seguir nombrandolo.
+        await quitarLiderDeFicha('Deja el cargo de lider sin reemplazo')
+      }
+      if (esLider) {
+        // Un proyecto tiene un solo lider: quien lo era deja el cargo.
+        for (const otro of datos.equipo.filter(
+          (m) => m.id !== edicion.id && m.rolProyecto === 'Lider de proyecto',
+        )) {
+          await guardarEntidad<MiembroEquipo>(
+            rutas.equipo(proyecto.id),
+            { id: otro.id, rolProyecto: 'Coordinador tecnico' },
+            {
+              proyectoId: proyecto.id,
+              entidad: 'miembro',
+              etiqueta: `${otro.perfil} · ${otro.nombre}`,
+              tipoCambio: 'Otro',
+              comentario: `Deja el cargo de lider: lo asume ${edicion.nombre}`,
+            },
+          )
+        }
+        await guardarEntidad<Proyecto>(
+          rutas.proyectos(),
+          {
+            id: proyecto.id,
+            liderNombre: edicion.nombre ?? '',
+            ...(edicion.usuarioUid ? { liderUid: edicion.usuarioUid } : {}),
+          },
+          {
+            proyectoId: proyecto.id,
+            entidad: 'proyecto',
+            etiqueta: proyecto.nombre,
+            tipoCambio: 'Otro',
+            comentario: 'Cambio de lider desde el grupo desarrollador',
+            invalidaCalculo: false,
+          },
+        )
+      }
       await guardarEntidad<MiembroEquipo>(
         rutas.equipo(proyecto.id),
         {
@@ -103,8 +156,26 @@ export default function Equipo() {
     }
   }
 
+  const quitarLiderDeFicha = async (motivo: string) => {
+    await guardarEntidad<Proyecto>(
+      rutas.proyectos(),
+      { id: proyecto.id, liderNombre: '' },
+      {
+        proyectoId: proyecto.id,
+        entidad: 'proyecto',
+        etiqueta: proyecto.nombre,
+        tipoCambio: 'Otro',
+        comentario: motivo,
+        invalidaCalculo: false,
+      },
+    )
+  }
+
   const eliminar = async () => {
     if (!aEliminar) return
+    if (aEliminar.rolProyecto === 'Lider de proyecto') {
+      await quitarLiderDeFicha(`Baja del lider ${aEliminar.nombre}`)
+    }
     await eliminarEntidad<MiembroEquipo>(rutas.equipo(proyecto.id), aEliminar.id, {
       proyectoId: proyecto.id,
       entidad: 'miembro',
@@ -142,14 +213,29 @@ export default function Equipo() {
         m.porDesignar ? (
           <span className="hg-t-ter">Sin designar</span>
         ) : (
+          <div className="hg-fila" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <Avatar nombre={m.nombre} id={m.id} tamano={30} lider={m.rolProyecto === 'Lider de proyecto'} />
           <div>
             <span className="hg-t-sm">{m.nombre}</span>
+            {m.cargoInstitucional && <div className="hg-t-xs hg-t-sec">{m.cargoInstitucional}</div>}
             {m.usuarioUid ? (
               <div className="hg-t-xs hg-t-sec">{m.correo}</div>
             ) : (
               <div className="hg-t-xs hg-t-ter">Sin cuenta institucional vinculada</div>
             )}
           </div>
+          </div>
+        ),
+    },
+    {
+      clave: 'rolProyecto',
+      titulo: 'Cargo en el proyecto',
+      ordenable: true,
+      valorOrden: (m) =>
+        m.rolProyecto ? ROLES_EN_PROYECTO.indexOf(m.rolProyecto) : ROLES_EN_PROYECTO.length,
+      render: (m) =>
+        m.porDesignar ? null : (
+          <BadgeRol rol={m.rolProyecto} lider={m.rolProyecto === 'Lider de proyecto'} />
         ),
     },
     {
@@ -333,6 +419,46 @@ export default function Equipo() {
 
             {!edicion.porDesignar && (
               <>
+                <Select
+                  label="Asignar desde el directorio de personal"
+                  anchoCompleto
+                  value={edicion.personaId ?? ''}
+                  placeholder={personal.length ? 'Seleccione una persona (planta o contratista)' : 'Directorio vacio: cargue la demo o escriba el nombre'}
+                  ayuda="Completa nombre, cargo institucional y tipo de vinculacion."
+                  opciones={personal
+                    .filter((p) => p.activo)
+                    .map((p) => ({
+                      valor: p.id,
+                      etiqueta: `${p.nombre} · ${p.cargo} · ${p.vinculacion}${
+                        datos.equipo.some((m) => m.personaId === p.id && m.id !== edicion.id) ? ' (ya en el equipo)' : ''
+                      }`,
+                    }))}
+                  onChange={(e) => {
+                    const p = personal.find((x) => x.id === e.target.value)
+                    setEdicion({
+                      ...edicion,
+                      personaId: p?.id ?? null,
+                      nombre: p?.nombre ?? edicion.nombre,
+                      cargoInstitucional: p?.cargo ?? edicion.cargoInstitucional,
+                      perfil: edicion.perfil || p?.cargo || '',
+                      estadoVinculacion: p?.vinculacion ?? edicion.estadoVinculacion,
+                    })
+                  }}
+                />
+                <Select
+                  label="Cargo en el proyecto"
+                  value={edicion.rolProyecto ?? ''}
+                  placeholder="Sin cargo"
+                  ayuda={
+                    edicion.rolProyecto === 'Lider de proyecto'
+                      ? 'Sera el lider del proyecto: quien lo era pasa a coordinador tecnico.'
+                      : 'Lider, coordinador, gestor, metodologo, analista, apoyo…'
+                  }
+                  opciones={ROLES_EN_PROYECTO}
+                  onChange={(e) =>
+                    setEdicion({ ...edicion, rolProyecto: (e.target.value || undefined) as RolEnProyecto | undefined })
+                  }
+                />
                 <Input
                   label="Nombre"
                   requerido

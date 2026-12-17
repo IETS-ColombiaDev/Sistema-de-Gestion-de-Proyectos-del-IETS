@@ -223,6 +223,12 @@ export interface MiembroEquipo extends EntidadBase {
   estadoVinculacion: EstadoVinculacion
   costoHora?: number
   observaciones?: string
+  /** Cargo dentro del proyecto. Solo un integrante puede ser 'Lider de proyecto'. */
+  rolProyecto?: RolEnProyecto
+  /** Persona del directorio de personal, cuando la asignacion se hizo desde alli. */
+  personaId?: string | null
+  /** Cargo institucional de la persona (informativo). */
+  cargoInstitucional?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +253,10 @@ export interface Actividad extends EntidadBase {
   /** HG-064: predecesoras declaradas. */
   predecesoras: string[]
   observaciones?: string
+  /** Ultimo estado reportado por el responsable en el seguimiento. */
+  estadoTrabajo?: EstadoTrabajo
+  ultimoReporteEn?: ISODateTime
+  ultimoReporteNota?: string
 }
 
 /** Resultado del motor sobre una actividad. Nunca editable (principio 2). */
@@ -670,4 +680,122 @@ export interface DatosProyecto {
   satisfaccion: MedicionSatisfaccion[]
   presupuesto: RegistroPresupuestal[]
   entregas: Entrega[]
+  /** Reportes de seguimiento del equipo (opcional para no romper agregados existentes). */
+  seguimiento?: ReporteSeguimiento[]
+  calificaciones?: Calificacion[]
+}
+
+// ---------------------------------------------------------------------------
+// Personal, roles en el proyecto, seguimiento y desempeno
+// ---------------------------------------------------------------------------
+
+/**
+ * Cargo que una persona ocupa DENTRO de un proyecto. Es distinto del perfil
+ * tecnico (que describe lo que sabe hacer) y del rol de acceso al sistema
+ * (que decide lo que puede editar): responde "quien manda, quien coordina y
+ * quien ejecuta" en este proyecto concreto.
+ */
+export const ROLES_EN_PROYECTO = [
+  'Lider de proyecto',
+  'Coordinador tecnico',
+  'Gestor de proyecto',
+  'Metodologo',
+  'Analista',
+  'Apoyo tecnico',
+  'Apoyo administrativo',
+  'Asesor externo',
+] as const
+export type RolEnProyecto = (typeof ROLES_EN_PROYECTO)[number]
+
+/**
+ * Directorio de personal disponible para asignar a proyectos. Solo lo que la
+ * gestion del proyecto necesita: nombre, cargo institucional y tipo de
+ * vinculacion. No es un sistema de talento humano.
+ */
+export interface Persona extends EntidadBase {
+  nombre: string
+  cargo: string
+  vinculacion: Exclude<EstadoVinculacion, 'Por definir'>
+  correo?: string
+  /** Color del avatar; se asigna al crear para que la persona se reconozca en todas las vistas. */
+  color: string
+  activo: boolean
+}
+
+/**
+ * Lo que la persona reporta sobre su tarea. "Aplazada" y "Reformulada" son
+ * eventos con consecuencia: el primero mueve la fecha fin, el segundo cambia
+ * el alcance. Ambos quedan contados en el desempeno de quien los reporta.
+ */
+export const TIPOS_REPORTE = [
+  'Iniciada',
+  'Avance',
+  'Completada',
+  'Aplazada',
+  'Reformulada',
+  'Bloqueada',
+] as const
+export type TipoReporte = (typeof TIPOS_REPORTE)[number]
+
+/** Estado declarado por la persona; complementa (no reemplaza) el estado calculado por el motor. */
+export const ESTADOS_TRABAJO = [
+  'Sin iniciar',
+  'En progreso',
+  'Completada',
+  'Aplazada',
+  'Reformulada',
+  'Bloqueada',
+] as const
+export type EstadoTrabajo = (typeof ESTADOS_TRABAJO)[number]
+
+/**
+ * Un reporte de seguimiento: la unidad del tiempo real. Cada reporte alimenta
+ * la actividad (avance, fecha, alcance) y queda como historia inmutable para
+ * medir el desempeno.
+ */
+export interface ReporteSeguimiento extends EntidadBase {
+  proyectoId: string
+  actividadId: string
+  actividadNombre: string
+  miembroId: string
+  miembroNombre: string
+  tipo: TipoReporte
+  fecha: ISODateTime
+  avanceAnterior: number
+  avanceNuevo: number
+  fechaFinAnterior?: ISODate | null
+  fechaFinNueva?: ISODate | null
+  nombreAnterior?: string
+  nombreNuevo?: string
+  nota: string
+  /** Quien registro el reporte, cuando no fue la misma persona (p. ej. el lider). */
+  registradoPor?: string
+}
+
+/** Dimensiones de calificacion, con los pesos del instrumento de evaluacion institucional. */
+export const DIMENSIONES_CALIFICACION = [
+  { clave: 'cumplimiento', etiqueta: 'Cumplimiento', peso: 25 },
+  { clave: 'calidad', etiqueta: 'Calidad', peso: 25 },
+  { clave: 'puntualidad', etiqueta: 'Puntualidad', peso: 20 },
+  { clave: 'colaboracion', etiqueta: 'Colaboracion', peso: 15 },
+  { clave: 'iniciativa', etiqueta: 'Iniciativa', peso: 15 },
+] as const
+export type DimensionCalificacion = (typeof DIMENSIONES_CALIFICACION)[number]['clave']
+
+/** Calificacion que el lider da a un integrante, sobre una actividad o sobre el periodo. */
+export interface Calificacion extends EntidadBase {
+  proyectoId: string
+  miembroId: string
+  miembroNombre: string
+  /** null = calificacion general del periodo, no de una actividad. */
+  actividadId: string | null
+  actividadNombre?: string
+  evaluadorId: string
+  evaluadorNombre: string
+  fecha: ISODate
+  puntajes: Record<DimensionCalificacion, number>
+  /** 0..100, calculado con los pesos de DIMENSIONES_CALIFICACION. */
+  puntaje: number
+  comentario: string
+  autoCalculada: boolean
 }

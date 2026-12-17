@@ -14,6 +14,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -33,6 +34,8 @@ import {
   registrarEventoSimple,
 } from '@/data/repo'
 import { moneda } from '@/lib/formato'
+import { obtenerAdaptador } from '@/data/backend'
+import { rutas } from '@/data/adapter'
 import type {
   Alerta,
   DatosProyecto,
@@ -61,6 +64,8 @@ interface EstadoProyecto {
   analisis: AnalisisCostos | null
   cargando: boolean
   error: string | null
+  /** Momento de la ultima lectura de datos: alimenta el indicador "en vivo". */
+  actualizadoEn: Date | null
   recargar: () => Promise<void>
   recalcular: () => Promise<void>
 }
@@ -76,10 +81,11 @@ export function ProyectoProvider({ children }: { children: ReactNode }) {
   const [instantaneas, setInstantaneas] = useState<Snapshot[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null)
 
-  const recargar = useCallback(async () => {
+  const cargar = useCallback(async (silencioso: boolean) => {
     if (!proyectoId) return
-    setCargando(true)
+    if (!silencioso) setCargando(true)
     setError(null)
     try {
       const [d, p, l, c, s] = await Promise.all([
@@ -99,16 +105,56 @@ export function ProyectoProvider({ children }: { children: ReactNode }) {
       setListas(l)
       setCatalogo(c)
       setInstantaneas(s)
+      setActualizadoEn(new Date())
     } catch (e) {
       setError((e as Error).message)
     } finally {
-      setCargando(false)
+      if (!silencioso) setCargando(false)
     }
   }, [proyectoId])
+
+  const recargar = useCallback(() => cargar(false), [cargar])
 
   useEffect(() => {
     void recargar()
   }, [recargar])
+
+  // Tiempo real: cualquier reporte, calificacion o cambio de actividad o de
+  // equipo —de esta pestana, de otra o de otro usuario— refresca el proyecto
+  // sin parpadeo. Se agrupan los avisos para no recargar una vez por documento.
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (!proyectoId) return
+    let cancelado = false
+    const bajas: (() => void)[] = []
+    void obtenerAdaptador().then((ad) => {
+      if (cancelado || !ad.suscribir) return
+      for (const col of [
+        rutas.seguimiento(proyectoId),
+        rutas.calificaciones(proyectoId),
+        rutas.actividades(proyectoId),
+        rutas.equipo(proyectoId),
+      ]) {
+        let primera = true
+        bajas.push(
+          ad.suscribir(col, () => {
+            // La primera entrega es el estado inicial, que ya se cargo.
+            if (primera) {
+              primera = false
+              return
+            }
+            if (temporizador.current) clearTimeout(temporizador.current)
+            temporizador.current = setTimeout(() => void cargar(true), 350)
+          }),
+        )
+      }
+    })
+    return () => {
+      cancelado = true
+      bajas.forEach((b) => b())
+      if (temporizador.current) clearTimeout(temporizador.current)
+    }
+  }, [proyectoId, cargar])
 
   const resumen = useMemo(
     () => (datos && parametros ? resumirProyecto(datos, parametros) : null),
@@ -185,10 +231,12 @@ export function ProyectoProvider({ children }: { children: ReactNode }) {
       analisis,
       cargando,
       error,
+      actualizadoEn,
       recargar,
       recalcular,
     }),
     [
+      actualizadoEn,
       proyectoId,
       datos,
       resumen,

@@ -38,6 +38,7 @@ import {
   obtenerParametros,
 } from '@/data/repo'
 import { reiniciarDatos, sembrarDatos } from '@/data/seed'
+import BotonDemoEquipos from '@/components/BotonDemoEquipos'
 import { festivosColombia, formatearFecha, hoyISO } from '@/domain/fechas'
 import { numero } from '@/lib/formato'
 import type { ListaControlada, Parametros } from '@/domain/types'
@@ -491,7 +492,8 @@ export default function Catalogos() {
                 </p>
                 <Button variante="primary" cargando={guardando} onClick={() => void sembrar()} icono={<IconMas size={15} />}>
                   Cargar datos de prueba
-                </Button>
+                </Button>{' '}
+                <BotonDemoEquipos />
               </div>
 
               <div

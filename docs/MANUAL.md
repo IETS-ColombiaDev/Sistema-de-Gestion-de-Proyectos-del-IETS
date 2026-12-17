@@ -151,6 +151,46 @@ trabajadas: el sistema no registra tiempo ejecutado.
 
 ---
 
+## Líder, cargos y seguimiento del equipo
+
+**Asignar personas y cargos.** En *Grupo desarrollador* cada integrante se toma del **directorio de
+personal** (planta o contratista) y recibe un **cargo en el proyecto**: líder, coordinador técnico,
+gestor, metodólogo, analista, apoyo técnico o administrativo, asesor externo. Un proyecto tiene **un
+solo líder**: al nombrar a otro, quien lo era pasa a coordinador técnico y la ficha se actualiza.
+
+**Seguimiento en vivo.** Muestra al líder, en qué actividad está cada persona, su último reporte y sus
+cifras (completas, retrasadas, aplazadas, reformuladas). El muro de la derecha recibe cada reporte en
+cuanto se registra, también desde otra pestaña u otro usuario. Un reporte **alimenta la actividad**:
+
+| Reporte | Efecto en la actividad | Cuenta en el desempeño como |
+|---|---|---|
+| Iniciada / Avance | Actualiza el avance | Actividad reportada |
+| Completada | Avance al 100 % | Completada (a tiempo o tarde) |
+| Aplazada | Mueve la fecha fin (exige nueva fecha y motivo) | Aplazamiento y días aplazados |
+| Reformulada | Cambia el alcance o la fecha (exige motivo) | Reformulación |
+| Bloqueada | Marca la actividad detenida | Bloqueo |
+
+La puntualidad se mide contra la fecha **comprometida antes del primer aplazamiento**: aplazar no
+convierte un retraso en entrega a tiempo.
+
+**Calificación del líder.** El líder califica a cada integrante, por actividad o por periodo, en cinco
+dimensiones con los pesos del instrumento institucional: cumplimiento 25, calidad 25, puntualidad 20,
+colaboración 15, iniciativa 15. *Proponer desde los datos* sugiere valores a partir del cronograma y
+del seguimiento; el líder los ajusta. Nadie se califica a sí mismo.
+
+**Desempeño y ranking.** El puntaje de cada persona es **60 % ejecución + 40 % calificación del
+líder** (sin calificación, cuenta solo la ejecución). La ejecución combina avance frente a lo esperado
+(50 %), puntualidad (30 %) y calidad (20 %). La página muestra podio, ranking, desempeño por
+actividad, cuatro Pareto (aplazamientos por persona, retrasos por responsable, incidencias por fase,
+días aplazados por actividad) y el historial de calificaciones. El *Dashboard ejecutivo → Desempeño y
+Pareto* y el *Tablero general → Desempeño, ranking y Pareto* (para toda la cartera o un proyecto)
+reúnen las mismas lecturas.
+
+**Demo.** En el entorno local, *Proyectos → Cargar demo de equipos* reemplaza los datos locales por el
+directorio de personal y dos proyectos demo con líder, cargos, reportes y calificaciones.
+
+---
+
 ## El tablero general
 
 *Tablero general* reúne toda la cartera en una sola lectura. Responde la

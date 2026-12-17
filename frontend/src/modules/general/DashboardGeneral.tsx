@@ -31,12 +31,13 @@ import {
 } from '@/components/charts'
 import { ESTADO, colorSerie } from '@/components/charts/paleta'
 import { usePortafolio } from '@/app/usePortafolio'
+import PanelDesempenoGeneral from '@/modules/desempeno/PanelDesempenoGeneral'
 import { estadoColors } from '@/styles/theme'
 import { iniciales, moneda, monedaCorta, porcentaje } from '@/lib/formato'
 import { resumirEntregas } from '@/domain/entregas'
 import { ESTADOS_ACTIVIDAD } from '@/domain/types'
 
-type Vista = 'resumen' | 'lideres' | 'productos' | 'actividades' | 'personas'
+type Vista = 'resumen' | 'desempeno' | 'lideres' | 'productos' | 'actividades' | 'personas'
 
 export default function DashboardGeneral() {
   const { filas, cargando, error } = usePortafolio()
@@ -320,6 +321,7 @@ export default function DashboardGeneral() {
       <Tabs
         opciones={[
           { valor: 'resumen', etiqueta: 'Resumen' },
+          { valor: 'desempeno', etiqueta: 'Desempeno, ranking y Pareto' },
           { valor: 'lideres', etiqueta: 'Por lider', conteo: porLider.length },
           { valor: 'productos', etiqueta: 'Productos', conteo: universo.productos.length },
           { valor: 'actividades', etiqueta: 'Actividades', conteo: universo.actividades.length },
@@ -803,6 +805,8 @@ export default function DashboardGeneral() {
           </Card>
         </div>
       )}
+
+      {vista === 'desempeno' && <PanelDesempenoGeneral filas={visibles} />}
     </div>
   )
 }

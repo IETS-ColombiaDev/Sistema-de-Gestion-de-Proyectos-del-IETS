@@ -187,6 +187,18 @@ service cloud.firestore {
         // Las instantaneas de indicadores las produce el servidor.
         allow create, update: if coleccion == 'snapshots' && esAdministrador();
 
+        // Seguimiento del equipo: append-only. Lo reportan lider, gestor y
+        // miembros del proyecto; nadie lo reescribe despues.
+        allow create: if coleccion == 'seguimiento'
+          && proyectoAbierto(proyectoId)
+          && rolEnProyecto(proyectoId) in ['administrador', 'lider', 'gestor', 'miembro']
+          && autoriaCoherente();
+
+        // Calificaciones de desempeno: solo el lider del proyecto.
+        allow create, update: if coleccion == 'calificaciones'
+          && puedeEditarComoLider(proyectoId)
+          && autoriaCoherente();
+
         allow delete: if false;
       }
 
@@ -198,13 +210,25 @@ service cloud.firestore {
           && rolEnProyecto(proyectoId) == 'miembro'
           && resource.data.responsableId != null
           && request.auth.uid == resource.data.responsableUid
+          // El reporte de seguimiento mueve avance, fecha fin (aplazamiento)
+          // y nombre (reformulacion) de SU actividad, y nada mas.
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['avance', 'actualizadoEn', 'actualizadoPor'])
+               .hasOnly(['avance', 'fechaFin', 'nombre', 'estadoTrabajo',
+                         'ultimoReporteEn', 'ultimoReporteNota',
+                         'actualizadoEn', 'actualizadoPor'])
           && request.resource.data.avance is number
           && request.resource.data.avance >= 0
           && request.resource.data.avance <= 100
           && autoriaCoherente();
       }
+    }
+
+    // ------------------------------------------------- Directorio de personal
+
+    match /personal/{personaId} {
+      allow read: if dominioInstitucional();
+      allow create, update: if esAdministrador();
+      allow delete: if false;
     }
 
     // ---------------------------------------------------------------- Auditoria

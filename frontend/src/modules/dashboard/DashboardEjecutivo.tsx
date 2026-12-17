@@ -61,6 +61,7 @@ import { IconFlechaDer,
   IconRefrescar,
 } from '@/components/icons'
 import { useProyecto } from '@/app/ProyectoContext'
+import PanelDesempenoProyecto from '@/modules/desempeno/PanelDesempenoProyecto'
 import { definicionPorCodigo, formatearValorIndicador } from '@/domain/indicadores'
 import { formatearFecha } from '@/domain/fechas'
 import { iniciales, conSigno, moneda, monedaCorta, porcentaje } from '@/lib/formato'
@@ -80,7 +81,7 @@ const COLOR_VEREDICTO: Record<Diagnostico['severidad'], { fg: string; bg: string
   neutro: { fg: '#64748B', bg: '#F1F5F9', Icono: IconInfo },
 }
 
-type Vista = 'valor' | 'operacion' | 'equipo' | 'hitos' | 'indicadores'
+type Vista = 'valor' | 'operacion' | 'equipo' | 'desempeno' | 'hitos' | 'indicadores'
 
 export default function DashboardEjecutivo() {
   const { datos, resumen, analisis, indicadores, catalogoIndicadores, alertas, instantaneas, cargando, recalcular } =
@@ -516,6 +517,7 @@ export default function DashboardEjecutivo() {
           { valor: 'valor', etiqueta: 'Valor y costo' },
           { valor: 'operacion', etiqueta: 'Operacion', conteo: resumen.retrasadas.length },
           { valor: 'equipo', etiqueta: 'Equipo', conteo: resumen.equipo.porDefinir },
+          { valor: 'desempeno', etiqueta: 'Desempeno y Pareto' },
           { valor: 'hitos', etiqueta: 'Hitos', conteo: resumen.hitos.filter((h) => h.vencido).length },
           {
             valor: 'indicadores',
@@ -1552,6 +1554,11 @@ export default function DashboardEjecutivo() {
           </div>
         </Card>
       )}
+
+      {/* ================================================================ */}
+      {/* Desempeno del equipo y Pareto                                     */}
+      {/* ================================================================ */}
+      {vista === 'desempeno' && datos && <PanelDesempenoProyecto datos={datos} resumen={resumen} />}
     </div>
   )
 }

@@ -162,7 +162,15 @@ export interface ResultadoSiembra {
   actividades: number
 }
 
-export async function sembrarDatos(forzar = false): Promise<ResultadoSiembra | null> {
+export interface OpcionesSiembra {
+  /** Si es false, solo se siembra el proyecto de referencia (sin los proyectos de portafolio). */
+  proyectosAdicionales?: boolean
+}
+
+export async function sembrarDatos(
+  forzar = false,
+  opciones: OpcionesSiembra = {},
+): Promise<ResultadoSiembra | null> {
   const ad = await obtenerAdaptador()
 
   if (!forzar) {
@@ -802,7 +810,7 @@ export async function sembrarDatos(forzar = false): Promise<ResultadoSiembra | n
     },
   ]
 
-  for (const perfil of perfiles) {
+  for (const perfil of opciones.proyectosAdicionales === false ? [] : perfiles) {
     const inicioP = sumarMeses(hoy, -perfil.mesesTranscurridos)
     const factorTiempo = perfil.duracionDias / 264
 
@@ -964,7 +972,8 @@ export async function sembrarDatos(forzar = false): Promise<ResultadoSiembra | n
   return { proyectoId, actividades: actividades.length }
 }
 
-export async function reiniciarDatos(): Promise<void> {
+/** Vacia por completo el entorno local: proyectos, subcolecciones, catalogos y directorio. */
+export async function vaciarEntorno(): Promise<void> {
   const ad = await obtenerAdaptador()
   const proyectos = await ad.listar(rutas.proyectos())
   for (const p of proyectos) {
@@ -978,7 +987,10 @@ export async function reiniciarDatos(): Promise<void> {
       'productos',
       'satisfaccion',
       'presupuesto',
+      'entregas',
       'snapshots',
+      'seguimiento',
+      'calificaciones',
     ]) {
       await ad.vaciar(rutas.sub(p.id, sub))
     }
@@ -986,9 +998,15 @@ export async function reiniciarDatos(): Promise<void> {
   await ad.vaciar(rutas.proyectos())
   await ad.vaciar(rutas.auditoria())
   await ad.vaciar(rutas.usuarios())
+  await ad.vaciar(rutas.personal())
   await ad.vaciar(rutas.catalogoListas())
   await ad.vaciar(rutas.catalogoParametros())
   await ad.vaciar(rutas.catalogoIndicadores())
+  await ad.vaciar(rutas.catalogoChequeos())
   localStorage.removeItem(CLAVE_SEMBRADO)
+}
+
+export async function reiniciarDatos(): Promise<void> {
+  await vaciarEntorno()
   await sembrarDatos(true)
 }

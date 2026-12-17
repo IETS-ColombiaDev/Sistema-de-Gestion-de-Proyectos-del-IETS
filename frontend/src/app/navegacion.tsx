@@ -19,6 +19,8 @@ import {
   IconIndicador,
   IconPortafolio,
   IconPresupuesto,
+  IconPulso,
+  IconTrofeo,
   IconProducto,
   IconRaci,
   IconRecurso,
@@ -81,6 +83,13 @@ export function navProyecto(proyectoId: string): GrupoNav[] {
       items: [
         { ruta: `${b}/ficha`, etiqueta: 'Ficha del proyecto', icono: <IconFicha /> },
         { ruta: `${b}/equipo`, etiqueta: 'Grupo desarrollador', icono: <IconEquipo /> },
+      ],
+    },
+    {
+      titulo: 'Equipo y desempeno',
+      items: [
+        { ruta: `${b}/seguimiento`, etiqueta: 'Seguimiento en vivo', icono: <IconPulso /> },
+        { ruta: `${b}/desempeno`, etiqueta: 'Desempeno y ranking', icono: <IconTrofeo /> },
       ],
     },
     {

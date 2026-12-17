@@ -15,6 +15,11 @@ import { Cargando, ErrorVista, Vacio } from '@/components/EstadoVista'
 import { useToast } from '@/components/Toast'
 import { IconFicha, IconMas } from '@/components/icons'
 import { useAuth } from '@/auth/AuthContext'
+import BotonDemoEquipos from '@/components/BotonDemoEquipos'
+import Progreso from '@/components/Progreso'
+import { usePortafolio } from '@/app/usePortafolio'
+import { desempenoPorPersona, desempenoProyecto } from '@/domain/desempeno'
+import { Avatar, Puntaje } from '@/modules/seguimiento/comunes'
 import { proyectosVisibles, puede, puedeEnProyecto } from '@/auth/permisos'
 import { FASES_REFERENCIA } from '@/domain/catalogos'
 import { formatearFecha, hoyISO, sumarDias } from '@/domain/fechas'
@@ -86,6 +91,35 @@ export default function ListaProyectos() {
   useEffect(() => {
     void cargar()
   }, [cargar])
+
+  // Lectura del motor por proyecto: avance, equipo y desempeno en la misma fila.
+  const { filas: filasPortafolio } = usePortafolio()
+  const vistaDe = useMemo(() => {
+    const m = new Map<
+      string,
+      {
+        avance: number
+        esperado: number
+        equipo: { id: string; nombre: string; lider: boolean }[]
+        indice: number | null
+        lider: string | null
+        retrasadas: number
+      }
+    >()
+    for (const f of filasPortafolio) {
+      const personas = desempenoPorPersona(f.datos, f.resumen)
+      const g = desempenoProyecto(f.datos, personas)
+      m.set(f.proyecto.id, {
+        avance: f.resumen.avancePonderado,
+        esperado: f.resumen.avanceEsperado,
+        equipo: personas.map((p) => ({ id: p.miembro.personaId ?? p.miembro.id, nombre: p.miembro.nombre, lider: p.esLider })),
+        indice: g.asignadas ? g.indiceEquipo : null,
+        lider: g.lider?.miembro.nombre ?? null,
+        retrasadas: f.resumen.retrasadas.length,
+      })
+    }
+    return m
+  }, [filasPortafolio])
 
   const visibles = useMemo(() => {
     const propios = proyectosVisibles(usuario, proyectos)
@@ -327,7 +361,72 @@ export default function ListaProyectos() {
         </Badge>
       ),
     },
-    { clave: 'liderNombre', titulo: 'Lider', ordenable: true, render: (p) => p.liderNombre || '—' },
+    {
+      clave: 'liderNombre',
+      titulo: 'Lider',
+      ordenable: true,
+      render: (p) => {
+        const nombre = vistaDe.get(p.id)?.lider ?? p.liderNombre
+        return nombre ? (
+          <div className="hg-fila" style={{ gap: 6, flexWrap: 'nowrap' }}>
+            <Avatar nombre={nombre} id={nombre} tamano={26} lider />
+            <span className="hg-t-sm">{nombre}</span>
+          </div>
+        ) : (
+          '—'
+        )
+      },
+    },
+    {
+      clave: 'equipo',
+      titulo: 'Equipo',
+      render: (p) => {
+        const eq = (vistaDe.get(p.id)?.equipo ?? []).filter((x) => !x.lider)
+        if (eq.length === 0) return <span className="hg-t-xs hg-t-ter">—</span>
+        return (
+          <div className="hg-fila" style={{ gap: 0, flexWrap: 'nowrap' }} title={eq.map((x) => x.nombre).join(', ')}>
+            {eq.slice(0, 5).map((x, i) => (
+              <span key={x.id} style={{ marginLeft: i ? -8 : 0, border: '2px solid #fff', borderRadius: 999 }}>
+                <Avatar nombre={x.nombre} id={x.id} tamano={24} />
+              </span>
+            ))}
+            {eq.length > 5 && <span className="hg-t-xs hg-t-sec" style={{ marginLeft: 4 }}>+{eq.length - 5}</span>}
+          </div>
+        )
+      },
+    },
+    {
+      clave: 'avance',
+      titulo: 'Avance',
+      ordenable: true,
+      valorOrden: (p) => vistaDe.get(p.id)?.avance ?? -1,
+      render: (p) => {
+        const v = vistaDe.get(p.id)
+        if (!v) return <span className="hg-t-xs hg-t-ter">…</span>
+        return (
+          <div style={{ minWidth: 110 }}>
+            <Progreso valor={v.avance} meta={v.esperado} />
+            <span className="hg-t-xs hg-t-sec">
+              {Math.round(v.avance)} % / esp. {Math.round(v.esperado)} %
+              {v.retrasadas > 0 && <span style={{ color: '#DC2626' }}> · {v.retrasadas} retras.</span>}
+            </span>
+          </div>
+        )
+      },
+    },
+    {
+      clave: 'indice',
+      titulo: 'Desempeno',
+      alineacion: 'derecha',
+      ordenable: true,
+      pista: 'Indice del equipo (0 a 100): 60 % ejecucion + 40 % calificacion del lider.',
+      valorOrden: (p) => vistaDe.get(p.id)?.indice ?? -1,
+      render: (p) => (
+        <Link to={`/proyectos/${p.id}/desempeno`}>
+          <Puntaje valor={vistaDe.get(p.id)?.indice ?? null} />
+        </Link>
+      ),
+    },
     {
       clave: 'vigencia',
       titulo: 'Vigencia',
@@ -388,9 +487,12 @@ export default function ListaProyectos() {
         subtitulo={`${visibles.length} proyecto(s) con acceso`}
         acciones={
           puede(usuario?.rolGlobal ?? null, 'proyecto.crear') && (
-            <Button variante="primary" icono={<IconMas size={16} />} onClick={() => setAbierto(true)}>
-              Nuevo proyecto
-            </Button>
+            <>
+              <BotonDemoEquipos />
+              <Button variante="primary" icono={<IconMas size={16} />} onClick={() => setAbierto(true)}>
+                Nuevo proyecto
+              </Button>
+            </>
           )
         }
       >

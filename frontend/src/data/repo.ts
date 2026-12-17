@@ -36,6 +36,9 @@ import type {
   Snapshot,
   TipoCambio,
   Usuario,
+  ReporteSeguimiento,
+  Calificacion,
+  Persona,
 } from '@/domain/types'
 
 // ---------------------------------------------------------------------------
@@ -516,6 +519,8 @@ export async function cargarDatosProyecto(proyectoId: string): Promise<DatosProy
     satisfaccion,
     presupuesto,
     entregas,
+    seguimiento,
+    calificaciones,
   ] = await Promise.all([
       listarVigentes<MiembroEquipo>(rutas.equipo(proyectoId)),
       listarVigentes<Actividad>(rutas.actividades(proyectoId)),
@@ -527,6 +532,8 @@ export async function cargarDatosProyecto(proyectoId: string): Promise<DatosProy
       listarVigentes<MedicionSatisfaccion>(rutas.satisfaccion(proyectoId)),
       listarVigentes<RegistroPresupuestal>(rutas.presupuesto(proyectoId)),
       listarVigentes<Entrega>(rutas.entregas(proyectoId)),
+      listarVigentes<ReporteSeguimiento>(rutas.seguimiento(proyectoId)),
+      listarVigentes<Calificacion>(rutas.calificaciones(proyectoId)),
     ])
 
   return {
@@ -542,7 +549,29 @@ export async function cargarDatosProyecto(proyectoId: string): Promise<DatosProy
     presupuesto: presupuesto.sort((a, b) => a.periodo.localeCompare(b.periodo)),
     // Mas recientes primero: una entrega se consulta para ver la ultima version.
     entregas: entregas.sort((a, b) => b.fechaEntrega.localeCompare(a.fechaEntrega)),
+    // El seguimiento se lee como un muro: lo ultimo arriba.
+    seguimiento: seguimiento.sort((a, b) => b.fecha.localeCompare(a.fecha)),
+    calificaciones: calificaciones.sort((a, b) => b.fecha.localeCompare(a.fecha)),
   }
+}
+
+// ---------------------------------------------------------------------------
+// Directorio de personal
+// ---------------------------------------------------------------------------
+
+export async function listarPersonal(): Promise<Persona[]> {
+  const personas = await listarVigentes<Persona>(rutas.personal())
+  return personas.sort((a, b) => a.nombre.localeCompare(b.nombre))
+}
+
+export async function guardarPersona(persona: Partial<Persona> & { id?: string }): Promise<Persona> {
+  return guardarEntidad<Persona>(rutas.personal(), persona, {
+    proyectoId: null,
+    entidad: 'persona',
+    etiqueta: persona.nombre ?? 'Persona',
+    tipoCambio: 'Otro',
+    invalidaCalculo: false,
+  })
 }
 
 // ---------------------------------------------------------------------------

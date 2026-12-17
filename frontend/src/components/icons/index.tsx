@@ -268,3 +268,28 @@ export const IconFiltro = (p: Props) => (
     <path d="M22 3H2l8 9.46V19l4 2v-8.54z" />
   </Base>
 )
+
+export const IconPulso = (p: Props) => (
+  <Base {...p}>
+    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+  </Base>
+)
+
+export const IconTrofeo = (p: Props) => (
+  <Base {...p}>
+    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" />
+    <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+  </Base>
+)
+
+export const IconCorona = (p: Props) => (
+  <Base {...p}>
+    <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z" />
+  </Base>
+)
+
+export const IconEstrella = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+  </Base>
+)

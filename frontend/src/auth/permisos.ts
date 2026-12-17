@@ -35,6 +35,10 @@ export const ACCIONES = [
   // Entregas y calidad
   'entregas.registrar',
   'entregas.evaluar',
+  // Seguimiento y desempeno del equipo
+  'seguimiento.reportar',
+  'seguimiento.reportarTodos',
+  'desempeno.calificar',
   // Sistema
   'catalogos.editar',
   'usuarios.administrar',
@@ -72,6 +76,9 @@ export const MATRIZ_PERMISOS: Matriz = {
     'evidencias.subir',
     'entregas.registrar',
     'entregas.evaluar',
+    'seguimiento.reportar',
+    'seguimiento.reportarTodos',
+    'desempeno.calificar',
     'indicadores.recalcular',
     'datos.importar',
     'datos.exportar',
@@ -93,6 +100,8 @@ export const MATRIZ_PERMISOS: Matriz = {
     'satisfaccion.editar',
     'evidencias.subir',
     'entregas.registrar',
+    'seguimiento.reportar',
+    'seguimiento.reportarTodos',
     'indicadores.recalcular',
     'datos.exportar',
   ],
@@ -106,6 +115,7 @@ export const MATRIZ_PERMISOS: Matriz = {
     'cronograma.editarAvancePropio',
     'evidencias.subir',
     'entregas.registrar',
+    'seguimiento.reportar',
   ],
 
   directivo: ['proyecto.ver', 'portafolio.ver', 'datos.exportar'],
