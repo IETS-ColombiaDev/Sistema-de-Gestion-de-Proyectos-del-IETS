@@ -21,10 +21,7 @@ import FiltroBarra, { useFiltros, type DefinicionFiltro } from '@/components/Fil
 import { Pista } from '@/components/Ayuda'
 import { Cargando, ErrorVista, Vacio } from '@/components/EstadoVista'
 import {
-  ALTO,
-  BarrasAgrupadas,
   CargaPersonas,
-  Dona,
   Figura,
   MatrizAsignacion,
   type FilaAsignacion,
@@ -32,10 +29,10 @@ import {
 import { ESTADO, colorSerie } from '@/components/charts/paleta'
 import { usePortafolio } from '@/app/usePortafolio'
 import PanelDesempenoGeneral from '@/modules/desempeno/PanelDesempenoGeneral'
+import ResumenCartera from './ResumenCartera'
 import { estadoColors } from '@/styles/theme'
 import { iniciales, moneda, monedaCorta, porcentaje } from '@/lib/formato'
 import { resumirEntregas } from '@/domain/entregas'
-import { ESTADOS_ACTIVIDAD } from '@/domain/types'
 
 type Vista = 'resumen' | 'desempeno' | 'lideres' | 'productos' | 'actividades' | 'personas'
 
@@ -134,34 +131,6 @@ export default function DashboardGeneral() {
     }
     return [...mapa.values()].sort((a, b) => b.presupuesto - a.presupuesto)
   }, [visibles])
-
-  const porEstadoActividad = useMemo(() => {
-    const conteo = new Map<string, number>()
-    for (const a of universo.actividades) conteo.set(a.estado, (conteo.get(a.estado) ?? 0) + 1)
-    return ESTADOS_ACTIVIDAD.filter((e) => (conteo.get(e) ?? 0) > 0).map((e) => ({
-      etiqueta: e,
-      valor: conteo.get(e) ?? 0,
-      color: estadoColors.actividad[e].bar,
-    }))
-  }, [universo])
-
-  /** Actividades por fase y proyecto, para ver donde esta concentrado el trabajo. */
-  const actividadesPorProyecto = useMemo(
-    () =>
-      visibles.map((f) => {
-        const act = f.resumen.actividades.filter((a) => !a.vacia)
-        return {
-          etiqueta: f.proyecto.codigo,
-          valores: [
-            act.filter((a) => a.estado === 'Completa').length,
-            act.filter((a) => a.estado === 'En curso').length,
-            act.filter((a) => a.estado === 'Pendiente').length,
-            act.filter((a) => a.estado === 'Retrasada').length,
-          ],
-        }
-      }),
-    [visibles],
-  )
 
   /** Personas de toda la cartera, con el proyecto en el que trabajan. */
   const personas = useMemo(() => {
@@ -335,8 +304,9 @@ export default function DashboardGeneral() {
       {/* ------------------------------------------------------------ */}
       {vista === 'resumen' && (
         <div className="hg-pila">
+          <ResumenCartera filas={visibles} />
           <Card
-            titulo="La cartera completa"
+            titulo="Detalle de la cartera"
             subtitulo="Un proyecto por fila, con todo lo que cuelga de el."
           >
             <Table
@@ -438,62 +408,6 @@ export default function DashboardGeneral() {
             />
           </Card>
 
-          <div className="hg-grid hg-grid--2">
-            <Card titulo="Estado del trabajo" subtitulo="Todas las actividades de la cartera, por estado.">
-              <Figura
-                tabla={
-                  <Table
-                    columnas={[
-                      { clave: 'etiqueta', titulo: 'Estado', render: (d: (typeof porEstadoActividad)[number]) => d.etiqueta },
-                      { clave: 'valor', titulo: 'Actividades', alineacion: 'derecha', render: (d) => d.valor },
-                    ]}
-                    filas={porEstadoActividad}
-                    claveDe={(d) => d.etiqueta}
-                  />
-                }
-              >
-                <Dona porciones={porEstadoActividad} etiquetaCentro="actividades" />
-              </Figura>
-            </Card>
-
-            <Card
-              titulo="Composicion por proyecto"
-              subtitulo="Cuantas actividades tiene cada proyecto y en que estado estan."
-            >
-              <Figura
-                leyenda={(['Completa', 'En curso', 'Pendiente', 'Retrasada'] as const).map((e) => ({
-                  etiqueta: e,
-                  color: estadoColors.actividad[e].bar,
-                }))}
-                tabla={
-                  <Table
-                    columnas={[
-                      { clave: 'etiqueta', titulo: 'Proyecto', render: (g: (typeof actividadesPorProyecto)[number]) => g.etiqueta },
-                      ...(['Completa', 'En curso', 'Pendiente', 'Retrasada'] as const).map((e, i) => ({
-                        clave: e,
-                        titulo: e,
-                        alineacion: 'derecha' as const,
-                        render: (g: (typeof actividadesPorProyecto)[number]) => g.valores[i],
-                      })),
-                    ]}
-                    filas={actividadesPorProyecto}
-                    claveDe={(g) => g.etiqueta}
-                  />
-                }
-              >
-                <BarrasAgrupadas
-                  grupos={actividadesPorProyecto}
-                  series={(['Completa', 'En curso', 'Pendiente', 'Retrasada'] as const).map((e) => ({
-                    nombre: e,
-                    color: estadoColors.actividad[e].bar,
-                  }))}
-                  formato={(n) => `${n}`}
-                  sufijo=" act."
-                  alto={ALTO.md}
-                />
-              </Figura>
-            </Card>
-          </div>
         </div>
       )}
 

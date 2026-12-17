@@ -26,7 +26,8 @@ import {
   type DesempenoPersona,
 } from '@/domain/desempeno'
 import { DIMENSIONES_CALIFICACION, type Calificacion } from '@/domain/types'
-import { Avatar, BadgeRol, BadgeTipo, haceCuanto, ModalCalificacion, Puntaje } from '../seguimiento/comunes'
+import { Avatar, BadgeRol, BadgeTipo, haceCuanto, Puntaje } from '../seguimiento/comunes'
+import { ModalCalificacion } from '../seguimiento/formularios'
 import {
   DonaEstadoTrabajo,
   GraficoRanking,

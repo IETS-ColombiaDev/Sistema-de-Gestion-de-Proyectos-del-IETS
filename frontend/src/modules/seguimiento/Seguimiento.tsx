@@ -28,10 +28,9 @@ import {
   BadgeRol,
   BadgeTipo,
   haceCuanto,
-  ModalCalificacion,
-  ModalReporte,
   Puntaje,
 } from './comunes'
+import { ModalCalificacion, ModalReporte } from './formularios'
 
 export default function Seguimiento() {
   const { datos, resumen, cargando, actualizadoEn } = useProyecto()
