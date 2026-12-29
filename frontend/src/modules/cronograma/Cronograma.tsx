@@ -28,6 +28,7 @@ import {
 } from '@/components/icons'
 import { useProyecto } from '@/app/ProyectoContext'
 import { useAuth } from '@/auth/AuthContext'
+import EditorEntregable from './EditorEntregable'
 import { puedeEnProyecto } from '@/auth/permisos'
 import { formatearFecha } from '@/domain/fechas'
 import { validarAvance, validarFechasActividad } from '@/domain/reglas'
@@ -135,6 +136,9 @@ export default function Cronograma() {
     if (bloqueante) e[bloqueante.campo] = bloqueante.mensaje
     const pa = validarAvance(b.avance)
     if (pa) e.avance = pa.mensaje
+    if (b.esEntregable && !(b.rubrica ?? []).some((it) => it.texto.trim())) {
+      e.rubrica = 'Un entregable necesita al menos un criterio en su rubrica.'
+    }
     return e
   }
 
@@ -162,6 +166,9 @@ export default function Cronograma() {
           numero: edicion.numero ?? maxNumero + 1,
           orden: edicion.orden ?? maxNumero + 1,
           avance: Number(edicion.avance) || 0,
+          rubrica: edicion.esEntregable
+            ? (edicion.rubrica ?? []).filter((it) => it.texto.trim()).map((it) => ({ ...it, texto: it.texto.trim() }))
+            : edicion.rubrica,
         },
         {
           proyectoId: proyecto.id,
@@ -238,7 +245,15 @@ export default function Cronograma() {
                 ruta critica
               </Badge>
             )}
-            {a.entregable && <div className="hg-t-xs hg-t-sec">Entregable: {a.entregable}</div>}
+            {a.esEntregable ? (
+              <div className="hg-t-xs" style={{ color: '#15803D' }}>
+                ✔ Entregable{a.tipoEntregable ? ` · ${a.tipoEntregable}` : ''}
+                {a.entregable ? `: ${a.entregable}` : ''}
+                <span className="hg-t-ter"> · rubrica de {a.rubrica?.length ?? 0} criterio(s)</span>
+              </div>
+            ) : (
+              a.entregable && <div className="hg-t-xs hg-t-sec">Entregable: {a.entregable}</div>
+            )}
             {a.predecesoras.length > 0 && (
               <div className="hg-t-xs hg-t-ter">
                 Predecesoras:{' '}
@@ -640,11 +655,6 @@ export default function Cronograma() {
                 ayuda="Entre 0 y 100. El estado se deriva de este valor y de la fecha de corte."
                 onChange={(e) => setEdicion({ ...edicion, avance: Number(e.target.value) })}
               />
-              <Input
-                label="Entregable asociado"
-                value={edicion.entregable ?? ''}
-                onChange={(e) => setEdicion({ ...edicion, entregable: e.target.value })}
-              />
               <Textarea
                 label="Observaciones"
                 anchoCompleto
@@ -653,6 +663,8 @@ export default function Cronograma() {
                 onChange={(e) => setEdicion({ ...edicion, observaciones: e.target.value })}
               />
             </div>
+
+            <EditorEntregable edicion={edicion} onCambio={setEdicion} error={errores.rubrica} />
 
             <div className="hg-campo">
               <span className="hg-campo__label">Actividades predecesoras</span>

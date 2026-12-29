@@ -39,6 +39,8 @@ export const ACCIONES = [
   'seguimiento.reportar',
   'seguimiento.reportarTodos',
   'desempeno.calificar',
+  // Tratamiento de no conformidades (ISO 9001:2015 §10.2 / §10.3)
+  'calidad.tratarNC',
   // Sistema
   'catalogos.editar',
   'usuarios.administrar',
@@ -79,6 +81,7 @@ export const MATRIZ_PERMISOS: Matriz = {
     'seguimiento.reportar',
     'seguimiento.reportarTodos',
     'desempeno.calificar',
+    'calidad.tratarNC',
     'indicadores.recalcular',
     'datos.importar',
     'datos.exportar',
@@ -102,6 +105,7 @@ export const MATRIZ_PERMISOS: Matriz = {
     'entregas.registrar',
     'seguimiento.reportar',
     'seguimiento.reportarTodos',
+    'calidad.tratarNC',
     'indicadores.recalcular',
     'datos.exportar',
   ],

@@ -102,6 +102,12 @@ describe('desempeno por persona', () => {
     expect(a.completadasATiempo).toBe(1)
   })
 
+  it('descuenta del compuesto las no conformidades abiertas (1 aplazamiento + 1 reformulacion)', () => {
+    const b = personas.find((p) => p.miembro.id === 'mB')!
+    expect(b.noConformidades).toBe(2)
+    expect(b.penalizacionNC).toBe(8)
+  })
+
   it('combina 60 % ejecucion + 40 % calificacion del lider', () => {
     const a = personas.find((p) => p.miembro.id === 'mA')!
     expect(a.calificacionLider).toBe(90)

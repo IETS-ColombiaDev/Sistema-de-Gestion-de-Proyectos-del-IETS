@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  rubricaPara,
   UMBRAL_APROBACION,
   calificar,
   estadoDeEntrega,
@@ -259,5 +260,22 @@ describe('resumen de entregas', () => {
     const a = entrega({ id: 'a', reemplazaA: 'b' })
     const b = entrega({ id: 'b', reemplazaA: 'a' })
     expect(versionesDe(a, [a, b]).length).toBeLessThan(60)
+  })
+})
+
+describe('rubricaPara', () => {
+  const listas = [
+    { id: 'l1', tipo: 'Informe', nombre: 'Informe', activa: true, items: [{ id: 'i1', texto: 'General', obligatorio: true }], creadoEn: '', creadoPor: '', actualizadoEn: '', actualizadoPor: '' },
+  ] as ListaChequeo[]
+
+  it('usa la rubrica especifica de la actividad entregable', () => {
+    const acts = [{ id: 'a1', nombre: 'Informe final', esEntregable: true, tipoEntregable: 'Informe' as const, rubrica: [{ id: 'r1', texto: 'Propio', obligatorio: true }] }]
+    const r = rubricaPara({ tipo: 'Informe', actividadId: 'a1' }, acts, listas)
+    expect(r?.items.map((i) => i.texto)).toEqual(['Propio'])
+  })
+
+  it('sin rubrica propia, cae a la lista del catalogo del tipo', () => {
+    const r = rubricaPara({ tipo: 'Informe', actividadId: null }, [], listas)
+    expect(r?.id).toBe('l1')
   })
 })

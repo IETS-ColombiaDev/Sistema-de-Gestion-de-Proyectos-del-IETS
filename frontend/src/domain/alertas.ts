@@ -6,6 +6,7 @@
 
 import type { ResumenProyecto } from './reglas'
 import type { Alerta, DatosProyecto } from './types'
+import { noConformidadesAbiertas } from './calidad'
 
 export function construirAlertas(datos: DatosProyecto, resumen: ResumenProyecto): Alerta[] {
   const p = datos.proyecto
@@ -38,6 +39,26 @@ export function construirAlertas(datos: DatosProyecto, resumen: ResumenProyecto)
       modulo: 'Tablero',
       ruta: `${base}/tablero`,
       regla: 'RN-06',
+    })
+  }
+
+  // --- No conformidades: aplazamientos y reformulaciones (ISO 9001:2015 §10.2) ---
+  const ncs = noConformidadesAbiertas(datos.seguimiento ?? [])
+  if (ncs.length > 0) {
+    const sinAccion = ncs.filter((r) => !r.noConformidad?.accionCorrectiva).length
+    const porPersona = new Map<string, number>()
+    ncs.forEach((r) => porPersona.set(r.miembroNombre, (porPersona.get(r.miembroNombre) ?? 0) + 1))
+    const top = [...porPersona.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+    alertas.push({
+      id: 'no-conformidades',
+      severidad: ncs.length > 5 ? 'critica' : 'alta',
+      titulo: `${ncs.length} no conformidad(es) por tratar`,
+      mensaje: `Aplazamientos y reformulaciones pendientes de tratamiento por el lider, el gestor o el administrador: justificar o aplicar una oportunidad de mejora. Mientras esten abiertas descuentan puntos del desempeno del responsable.${
+        sinAccion ? ` ${sinAccion} sin accion correctiva.` : ''
+      } Mas recurrentes: ${top.map(([n, c]) => `${n} (${c})`).join('; ')}.`,
+      modulo: 'Seguimiento',
+      ruta: `${base}/seguimiento`,
+      regla: 'ISO 9001:2015 §10.2 y §10.3',
     })
   }
 

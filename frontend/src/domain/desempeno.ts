@@ -12,6 +12,7 @@
  */
 
 import { diffDias } from './fechas'
+import { noConformidades, penalizacionNC } from './calidad'
 import type { ResumenProyecto } from './reglas'
 import {
   DIMENSIONES_CALIFICACION,
@@ -136,8 +137,12 @@ export interface DesempenoPersona {
   /** Promedio de las calificaciones del lider; null si aun no ha calificado. */
   calificacionLider: number | null
   calificaciones: number
-  /** 60 % ejecucion + 40 % calificacion (si existe). Es la cifra del ranking. */
+  /** 60 % ejecucion + 40 % calificacion (si existe), menos el descuento por no conformidades. */
   compuesto: number
+  /** Aplazamientos + reformulaciones reportados (ISO 9001:2015 §10.2). */
+  noConformidades: number
+  /** Puntos descontados del compuesto por no conformidades. */
+  penalizacionNC: number
   semaforo: Semaforo
   actividadActual: ActividadCalculada | null
   ultimoReporte: ReporteSeguimiento | null
@@ -195,10 +200,13 @@ export function desempenoPorPersona(datos: DatosProyecto, resumen: ResumenProyec
       const calificacionLider = cals.length
         ? Math.round(cals.reduce((s, c) => s + c.puntaje, 0) / cals.length)
         : null
-      const compuesto =
+      const nc = noConformidades(propios).length
+      const descuento = penalizacionNC(propios)
+      const base =
         calificacionLider == null
           ? indiceEjecucion
           : Math.round(indiceEjecucion * 0.6 + calificacionLider * 0.4)
+      const compuesto = acotar(base - descuento)
 
       const ordenadas = [...acts].sort((a, b) =>
         (a.fechaInicio ?? '').localeCompare(b.fechaInicio ?? ''),
@@ -228,6 +236,8 @@ export function desempenoPorPersona(datos: DatosProyecto, resumen: ResumenProyec
         calificacionLider,
         calificaciones: cals.length,
         compuesto,
+        noConformidades: nc,
+        penalizacionNC: descuento,
         semaforo: semaforo(compuesto),
         actividadActual,
         ultimoReporte,

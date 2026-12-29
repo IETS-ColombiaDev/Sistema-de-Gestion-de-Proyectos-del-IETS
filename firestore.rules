@@ -194,6 +194,15 @@ service cloud.firestore {
           && rolEnProyecto(proyectoId) in ['administrador', 'lider', 'gestor', 'miembro']
           && autoriaCoherente();
 
+        // Unica excepcion al append-only: el lider, el gestor o el administrador
+        // tratan la no conformidad (justificar u oportunidad de mejora). El
+        // reporte en si no cambia.
+        allow update: if coleccion == 'seguimiento'
+          && rolEnProyecto(proyectoId) in ['administrador', 'lider', 'gestor']
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['noConformidad', 'actualizadoEn', 'actualizadoPor'])
+          && autoriaCoherente();
+
         // Calificaciones de desempeno: solo el lider del proyecto.
         allow create, update: if coleccion == 'calificaciones'
           && puedeEditarComoLider(proyectoId)
@@ -214,8 +223,9 @@ service cloud.firestore {
           // y nombre (reformulacion) de SU actividad, y nada mas.
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['avance', 'fechaFin', 'nombre', 'estadoTrabajo',
-                         'ultimoReporteEn', 'ultimoReporteNota',
+                         'ultimoReporteEn', 'ultimoReporteNota', 'tareas',
                          'actualizadoEn', 'actualizadoPor'])
+          && (!('tareas' in request.resource.data) || request.resource.data.tareas is list)
           && request.resource.data.avance is number
           && request.resource.data.avance >= 0
           && request.resource.data.avance <= 100

@@ -10,6 +10,7 @@
  */
 
 import type {
+  Actividad,
   Entrega,
   EstadoEntrega,
   EvaluacionEntrega,
@@ -161,6 +162,33 @@ export function listaPara(
   listas: ListaChequeo[],
 ): ListaChequeo | null {
   return listas.find((l) => l.activa && !l.eliminado && l.tipo === tipo) ?? null
+}
+
+/**
+ * Rubrica con la que se evalua una entrega: la especifica de su actividad si
+ * la actividad es un entregable con criterios propios; si no, la del catalogo
+ * para el tipo de entrega.
+ */
+export function rubricaPara(
+  entrega: Pick<Entrega, 'tipo' | 'actividadId'>,
+  actividades: Pick<Actividad, 'id' | 'nombre' | 'esEntregable' | 'tipoEntregable' | 'rubrica'>[],
+  listas: ListaChequeo[],
+): ListaChequeo | null {
+  const act = entrega.actividadId ? actividades.find((a) => a.id === entrega.actividadId) : undefined
+  if (act?.esEntregable && act.rubrica?.length) {
+    return {
+      id: `rubrica-${act.id}`,
+      tipo: act.tipoEntregable ?? entrega.tipo,
+      nombre: `Rubrica de: ${act.nombre}`,
+      items: act.rubrica,
+      activa: true,
+      creadoEn: '',
+      creadoPor: '',
+      actualizadoEn: '',
+      actualizadoPor: '',
+    }
+  }
+  return listaPara(entrega.tipo, listas)
 }
 
 // ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import { obtenerAdaptador } from './backend'
 import { sembrarDatos, vaciarEntorno } from './seed'
 import { PERSONAL_DEMO, personaDemo } from './demoPersonal'
 import { puntajeCalificacion } from '@/domain/desempeno'
+import { LISTAS_CHEQUEO_POR_DEFECTO } from '@/domain/catalogos'
 import { hoyISO, sumarDias, sumarMeses } from '@/domain/fechas'
 import type {
   Actividad,
@@ -349,6 +350,7 @@ function generarSeguimiento(
   equipo: MiembroEquipo[],
   semilla: number,
 ): { actividades: Actividad[]; reportes: ReporteSeguimiento[] } {
+  actividades = actividades.map(marcarEntregableDemo)
   const rnd = aleatorio(semilla)
   const hoy = hoyISO()
   const porId = new Map(equipo.map((m) => [m.id, m]))
@@ -438,8 +440,11 @@ function generarSeguimiento(
 
     const ultimo = reportes.filter((r) => r.actividadId === a.id).sort((x, y) => y.fecha.localeCompare(x.fecha))[0]
     if (ultimo?.tipo === 'Aplazada') estado = 'Aplazada'
+    const tareas = tareasDemo(a, m, n)
+    if (ultimo && (ultimo.tipo === 'Avance' || ultimo.tipo === 'Completada')) ultimo.tareas = tareas
     return {
       ...a,
+      tareas,
       nombre,
       estadoTrabajo: estado,
       ultimoReporteEn: ultimo?.fecha,
@@ -622,4 +627,62 @@ export async function cargarDemoEquipoProyecto(proyectoId: string): Promise<Resu
   if (p) await ad.guardar(rutas.proyectos(), { ...p, liderNombre: lider.nombre })
 
   return { personas: equipo.length, actividades: actualizadas.length, reportes: seg.reportes.length, calificaciones: cals.length }
+}
+
+/** Plantillas de tareas para la demo: frases genericas de trabajo tecnico. */
+const TAREAS_DEMO = [
+  ['Revision de insumos y antecedentes', 'Elaboracion del borrador', 'Revision con el lider y ajustes'],
+  ['Definicion del protocolo de trabajo', 'Ejecucion y registro de resultados', 'Control de calidad del entregable'],
+  ['Recoleccion de informacion', 'Analisis y sintesis', 'Redaccion del documento de soporte'],
+]
+
+/** Tres tareas cuyo promedio es exactamente el avance de la actividad (se llenan en orden). */
+function tareasDemo(a: Actividad, m: MiembroEquipo, semilla: number) {
+  const nombres = TAREAS_DEMO[semilla % TAREAS_DEMO.length]
+  let resto = Math.max(0, Math.min(300, Math.round(a.avance) * 3))
+  // Las tareas parten la ventana de la actividad en tercios consecutivos.
+  const ini = a.fechaInicio!
+  const dias = Math.max(0, Math.round((Date.parse(a.fechaFin!) - Date.parse(ini)) / 864e5))
+  const corte = (k: number) => sumarDias(ini, Math.round((dias * k) / 3))
+  return nombres.map((descripcion, i) => {
+    const v = Math.min(100, resto)
+    resto -= v
+    return {
+      id: `${a.id}-t${i + 1}`,
+      descripcion,
+      avance: v,
+      fechaInicio: corte(i),
+      fechaFin: i === 2 ? a.fechaFin : corte(i + 1),
+      asignadoAId: m.id,
+      asignadoANombre: m.nombre,
+      asignadaPor: m.nombre,
+    }
+  })
+}
+
+/** Palabras que, en la demo, convierten una actividad en entregable y su tipo. */
+const ENTREGABLES_DEMO: [RegExp, Actividad['tipoEntregable']][] = [
+  [/informe|documento|reporte/i, 'Informe'],
+  [/perfiles|guia|version|recomendaciones|protocolo/i, 'Entregable'],
+  [/base de datos|extraccion/i, 'Base de datos'],
+  [/socializacion|presentacion/i, 'Presentacion'],
+]
+
+/** Marca como entregable las actividades que producen un documento, con su rubrica del catalogo. */
+function marcarEntregableDemo(a: Actividad): Actividad {
+  if (a.esEntregable) return a
+  const hit = ENTREGABLES_DEMO.find(([re]) => re.test(a.nombre) || re.test(a.entregable ?? ''))
+  if (!hit) return a
+  const tipo = hit[1]!
+  const base = LISTAS_CHEQUEO_POR_DEFECTO.find((l) => l.tipo === tipo) ?? LISTAS_CHEQUEO_POR_DEFECTO[0]
+  return {
+    ...a,
+    esEntregable: true,
+    tipoEntregable: tipo,
+    entregable: a.entregable || a.nombre,
+    rubrica: [
+      ...base.items.map((it, i) => ({ id: `${a.id}-rb${i + 1}`, texto: it.texto, obligatorio: it.obligatorio, ayuda: it.ayuda })),
+      { id: `${a.id}-rbx`, texto: `Cumple el alcance especifico de: ${a.nombre}`, obligatorio: true },
+    ],
+  }
 }

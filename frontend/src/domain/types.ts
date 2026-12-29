@@ -257,6 +257,29 @@ export interface Actividad extends EntidadBase {
   estadoTrabajo?: EstadoTrabajo
   ultimoReporteEn?: ISODateTime
   ultimoReporteNota?: string
+  /** Tareas que componen la actividad, reportadas por el responsable. Su promedio es el avance. */
+  tareas?: TareaActividad[]
+  /** La actividad produce un entregable que se evalua con una rubrica propia. */
+  esEntregable?: boolean
+  tipoEntregable?: TipoEntrega
+  /** Criterios con los que se evaluara ESTE entregable (parten del catalogo del tipo). */
+  rubrica?: ItemChequeo[]
+}
+
+/** Tarea concreta dentro de una actividad, con su propio porcentaje de avance. */
+export interface TareaActividad {
+  id: string
+  descripcion: string
+  /** 0..100 */
+  avance: number
+  /** Ventana de la tarea: siempre dentro de las fechas de la actividad. */
+  fechaInicio?: ISODate | null
+  fechaFin?: ISODate | null
+  /** Integrante del equipo que ejecuta la tarea (por defecto, el responsable de la actividad). */
+  asignadoAId?: string | null
+  asignadoANombre?: string
+  /** Quien asigno la tarea: el lider o el propio integrante. */
+  asignadaPor?: string
 }
 
 /** Resultado del motor sobre una actividad. Nunca editable (principio 2). */
@@ -768,8 +791,29 @@ export interface ReporteSeguimiento extends EntidadBase {
   nombreAnterior?: string
   nombreNuevo?: string
   nota: string
+  /** Tareas de la actividad tal como quedaron con este reporte. */
+  tareas?: TareaActividad[]
+  /** Aplazar o reformular es no conformidad frente a lo planificado (ISO 9001:2015 §10.2). */
+  noConformidad?: {
+    clausulas: string
+    accionCorrectiva: string
+    penalizacion: number
+    /** Abierta hasta que el lider, el gestor o el administrador la trata. */
+    estado?: EstadoNoConformidad
+    tratamiento?: TratamientoNoConformidad
+  }
   /** Quien registro el reporte, cuando no fue la misma persona (p. ej. el lider). */
   registradoPor?: string
+}
+
+export type EstadoNoConformidad = 'Abierta' | 'Justificada' | 'Oportunidad de mejora'
+
+export interface TratamientoNoConformidad {
+  tipo: Exclude<EstadoNoConformidad, 'Abierta'>
+  /** Justificacion de la causa o descripcion de la oportunidad de mejora. */
+  texto: string
+  tratadoPor: string
+  tratadoEn: ISODateTime
 }
 
 /** Dimensiones de calificacion, con los pesos del instrumento de evaluacion institucional. */

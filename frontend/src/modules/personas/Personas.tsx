@@ -28,9 +28,10 @@ import {
   type DesempenoPersona,
   type ImpactoPersona,
 } from '@/domain/desempeno'
-import type { ActividadCalculada, ReporteSeguimiento } from '@/domain/types'
+import type { ActividadCalculada, ReporteSeguimiento, TareaActividad } from '@/domain/types'
 import { Avatar, BadgeRol, BadgeTipo, colorPersona, haceCuanto, Puntaje } from '../seguimiento/comunes'
 import { ModalReporte } from '../seguimiento/formularios'
+import NoConformidades from '../seguimiento/NoConformidades'
 import { BotonDemoEquipoProyecto } from '@/components/BotonDemoEquipos'
 
 const estadoDe = (a: ActividadCalculada) =>
@@ -227,6 +228,15 @@ export default function Personas() {
           reportes={(datos.seguimiento ?? []).filter((r) => r.miembroId === sel.miembro.id)}
           puedeReportar={puedeReportarPor(sel.miembro.id)}
           onReportar={(actividad) => setReporte({ miembro: sel.miembro.id, actividad })}
+          noConformidades={
+            <NoConformidades
+              reportes={datos.seguimiento ?? []}
+              miembroId={sel.miembro.id}
+              puedeTratar={puedeEnProyecto(usuario, proyecto, 'calidad.tratarNC')}
+              usuarioNombre={usuario?.nombre ?? 'Sistema'}
+              compacto
+            />
+          }
         />
       </div>
 
@@ -299,6 +309,7 @@ function TrackerPersona({
   reportes,
   puedeReportar,
   onReportar,
+  noConformidades: panelNC,
 }: {
   p: DesempenoPersona
   imp?: ImpactoPersona
@@ -306,6 +317,7 @@ function TrackerPersona({
   reportes: ReporteSeguimiento[]
   puedeReportar: boolean
   onReportar: (actividadId?: string) => void
+  noConformidades?: React.ReactNode
 }) {
   const m = p.miembro
   const ordenadas = [...actividades].sort((a, b) => (a.fechaInicio ?? '').localeCompare(b.fechaInicio ?? ''))
@@ -343,7 +355,11 @@ function TrackerPersona({
         <KPICard
           etiqueta="Puntaje compuesto"
           valor={<Puntaje valor={p.asignadas ? p.compuesto : null} tamano={26} />}
-          pie={`Ejecucion ${p.indiceEjecucion} · lider ${p.calificacionLider ?? '—'}`}
+          pie={`Ejecucion ${p.indiceEjecucion} · lider ${p.calificacionLider ?? '—'}${
+            p.penalizacionNC ? ` · −${p.penalizacionNC} por ${p.noConformidades} NC` : ''
+          }`}
+          pista="60 % ejecucion + 40 % calificacion del lider, menos el descuento por no conformidades (aplazamientos y reformulaciones) segun su tratamiento."
+
           acento="#6366F1"
         />
         <KPICard
@@ -390,6 +406,13 @@ function TrackerPersona({
                   <td>
                     {a.numero}. {a.nombre}
                     {a.esCritica && <span className="hg-t-xs" style={{ color: '#DC2626' }}> · critica</span>}
+                    {a.esEntregable && (
+                      <span className="hg-t-xs" style={{ color: '#15803D' }}>
+                        {' '}
+                        · ✔ entregable ({a.rubrica?.length ?? 0} criterios)
+                      </span>
+                    )}
+                    <ListaTareas tareas={a.tareas} />
                   </td>
                   <td>
                     <BadgeTipo tipo={estadoDe(a)} />
@@ -415,6 +438,8 @@ function TrackerPersona({
         </div>
       )}
 
+      {panelNC && <div style={{ marginTop: 'var(--sp-md)' }}>{panelNC}</div>}
+
       <h4 className="hg-t-sm hg-t-bold" style={{ margin: 'var(--sp-md) 0 var(--sp-xs)' }}>Historial de reportes</h4>
       {reportes.length === 0 ? (
         <p className="hg-t-sm hg-t-sec">Aun no ha reportado.</p>
@@ -437,12 +462,42 @@ function TrackerPersona({
                     {r.avanceAnterior} % → <strong>{r.avanceNuevo} %</strong>
                   </div>
                 )}
-                {r.nota && <div className="hg-t-xs">{r.nota}</div>}
+                <ListaTareas tareas={r.tareas} />
+                {r.nota && <div className="hg-t-xs" style={{ marginTop: 2 }}>{r.nota}</div>}
               </div>
             </div>
           ))}
         </div>
       )}
     </Card>
+  )
+}
+
+/** Tareas de una actividad con su avance, en formato compacto. */
+export function ListaTareas({ tareas }: { tareas?: TareaActividad[] }) {
+  if (!tareas?.length) return null
+  return (
+    <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0 }}>
+      {tareas.map((t) => (
+        <li key={t.id} className="hg-fila hg-t-xs" style={{ gap: 6, flexWrap: 'nowrap', marginTop: 2 }}>
+          <span style={{ color: t.avance >= 100 ? '#15803D' : 'var(--hg-texto-sec, #64748B)' }}>
+            {t.avance >= 100 ? '✓' : '•'}
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }} className="hg-t-sec">
+            {t.descripcion}
+            <span className="hg-t-ter">
+              {t.asignadoANombre ? ` · ${t.asignadoANombre.split(' ').slice(0, 2).join(' ')}` : ''}
+              {t.fechaFin ? ` · ${t.fechaInicio ? `${formatearFecha(t.fechaInicio)} – ` : ''}${formatearFecha(t.fechaFin)}` : ''}
+            </span>
+          </span>
+          <span style={{ width: 90 }}>
+            <Progreso valor={t.avance} alto={5} />
+          </span>
+          <span className="hg-t-num" style={{ width: 34, textAlign: 'right' }}>
+            {t.avance} %
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

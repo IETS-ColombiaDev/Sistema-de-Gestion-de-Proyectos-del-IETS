@@ -32,7 +32,7 @@ import { guardarEntidad, obtenerListasChequeo, rutas } from '@/data/repo'
 import {
   UMBRAL_APROBACION,
   calificar,
-  listaPara,
+  rubricaPara,
   resumirEntregas,
   revisarEnlace,
   veredictoDe,
@@ -362,7 +362,7 @@ export default function Entregas() {
       {evaluando && (
         <ModalEvaluacion
           entrega={evaluando}
-          lista={listaPara(evaluando.tipo, listas)}
+          lista={rubricaPara(evaluando, datos.actividades, listas)}
           soloLectura={!puedeEvaluar}
           guardando={guardando}
           onCerrar={() => setEvaluando(null)}

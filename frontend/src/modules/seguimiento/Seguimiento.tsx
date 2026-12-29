@@ -31,6 +31,7 @@ import {
   Puntaje,
 } from './comunes'
 import { ModalCalificacion, ModalReporte } from './formularios'
+import NoConformidades from './NoConformidades'
 import { BotonDemoEquipoProyecto } from '@/components/BotonDemoEquipos'
 
 export default function Seguimiento() {
@@ -56,6 +57,7 @@ export default function Seguimiento() {
   const puedePropio = puedeEnProyecto(usuario, proyecto, 'seguimiento.reportar') && Boolean(miembroPropio)
   const puedeReportar = puedeTodos || puedePropio
   const puedeCalificar = puedeEnProyecto(usuario, proyecto, 'desempeno.calificar')
+  const puedeTratarNC = puedeEnProyecto(usuario, proyecto, 'calidad.tratarNC')
   const liderMiembro = global.lider?.miembro ?? null
   const evaluador = miembroPropio
     ? { id: miembroPropio.id, nombre: miembroPropio.nombre }
@@ -132,6 +134,14 @@ export default function Seguimiento() {
           acento="#7C3AED"
         />
       </div>
+
+      {(puedeTratarNC || reportes.some((r) => r.tipo === 'Aplazada' || r.tipo === 'Reformulada')) && (
+        <NoConformidades
+          reportes={reportes}
+          puedeTratar={puedeTratarNC}
+          usuarioNombre={usuario?.nombre ?? 'Sistema'}
+        />
+      )}
 
       {personas.length === 0 ? (
         <Card>
@@ -240,6 +250,11 @@ export default function Seguimiento() {
                         </div>
                         <div className="hg-fila" style={{ gap: 6, marginTop: 2 }}>
                           <BadgeTipo tipo={r.tipo} />
+                          {(r.tipo === 'Aplazada' || r.tipo === 'Reformulada') && (
+                            <Badge fg="#B91C1C" bg="#FEE2E2">
+                              No conformidad
+                            </Badge>
+                          )}
                           <span className="hg-t-xs hg-t-sec" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {r.actividadNombre}
                           </span>
@@ -259,6 +274,11 @@ export default function Seguimiento() {
                             <span>Antes: “{r.nombreAnterior}” </span>
                           )}
                         </div>
+                        {r.tareas?.length ? (
+                          <div className="hg-t-xs hg-t-sec" style={{ marginTop: 2 }}>
+                            {r.tareas.map((t) => `${t.descripcion} (${t.avance} %)`).join(' · ')}
+                          </div>
+                        ) : null}
                         {r.nota && <div className="hg-t-xs" style={{ marginTop: 2 }}>{r.nota}</div>}
                       </div>
                     </div>
