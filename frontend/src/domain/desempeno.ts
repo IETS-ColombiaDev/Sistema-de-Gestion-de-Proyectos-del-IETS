@@ -335,6 +335,63 @@ export function desempenoProyecto(
 }
 
 // ---------------------------------------------------------------------------
+// Impacto individual en el avance general (RN-04 descompuesto por persona)
+// ---------------------------------------------------------------------------
+
+export interface ImpactoPersona {
+  miembroId: string
+  nombre: string
+  /** % del plan (en duracion) que esta a cargo de la persona. */
+  pesoPlan: number
+  /** Puntos porcentuales que la persona ya aporto al avance ponderado. */
+  aporte: number
+  /** Puntos que el plan esperaba que aportara a la fecha de corte. */
+  aporteEsperado: number
+  /** Puntos que aun le faltan para cerrar su parte del plan. */
+  pendiente: number
+  /** aporte - aporteEsperado: negativo = frena el avance general. */
+  brecha: number
+  /** Participacion de la persona en el avance logrado por todo el equipo (0..100). */
+  participacion: number
+}
+
+/**
+ * Descompone el avance ponderado del proyecto por responsable. Usa la misma
+ * regla que el avance general (duracion x avance / duracion total), asi que la
+ * suma de los aportes individuales es exactamente el avance del proyecto: cada
+ * reporte de una persona mueve su aporte y, con el, el avance general.
+ */
+export function impactoPorPersona(datos: DatosProyecto, resumen: ResumenProyecto): ImpactoPersona[] {
+  const vigentes = resumen.actividades.filter((a) => !a.vacia && a.duracion > 0)
+  const total = vigentes.reduce((s, a) => s + a.duracion, 0)
+  if (total === 0) return []
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  const filas = datos.equipo
+    .filter((m) => !m.porDesignar)
+    .map((m) => {
+      const propias = vigentes.filter((a) => a.responsableId === m.id)
+      const dur = propias.reduce((s, a) => s + a.duracion, 0)
+      const logrado = propias.reduce((s, a) => s + a.duracion * (Number(a.avance) || 0), 0) / total
+      const esperado = propias.reduce((s, a) => s + a.duracion * (Number(a.avanceEsperado) || 0), 0) / total
+      const peso = (dur / total) * 100
+      return {
+        miembroId: m.id,
+        nombre: m.nombre || m.perfil,
+        pesoPlan: r1(peso),
+        aporte: r1(logrado),
+        aporteEsperado: r1(esperado),
+        pendiente: r1(Math.max(0, peso - logrado)),
+        brecha: r1(logrado - esperado),
+        participacion: 0,
+      }
+    })
+  const sumaAporte = filas.reduce((s, f) => s + f.aporte, 0)
+  return filas
+    .map((f) => ({ ...f, participacion: sumaAporte ? r1((f.aporte / sumaAporte) * 100) : 0 }))
+    .sort((a, b) => b.aporte - a.aporte || b.pesoPlan - a.pesoPlan)
+}
+
+// ---------------------------------------------------------------------------
 // Pareto generico por conteo
 // ---------------------------------------------------------------------------
 

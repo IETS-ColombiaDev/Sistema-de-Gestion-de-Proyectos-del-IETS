@@ -8,6 +8,7 @@ import {
   desempenoPorActividad,
   desempenoPorPersona,
   desempenoProyecto,
+  impactoPorPersona,
   paretoConteos,
   puntajeCalificacion,
 } from '../desempeno'
@@ -118,6 +119,18 @@ describe('desempeno por persona', () => {
   it('suma los dias aplazados por actividad', () => {
     const acts = desempenoPorActividad(d, r)
     expect(acts.find((x) => x.actividad.id === 'x2')!.diasAplazados).toBe(21)
+  })
+
+  it('descompone el avance general por persona: la suma de aportes es el avance ponderado', () => {
+    const imp = impactoPorPersona(d, r)
+    const suma = imp.reduce((s, i) => s + i.aporte, 0)
+    expect(Math.abs(suma - r.avancePonderado)).toBeLessThan(0.3)
+    const pesos = imp.reduce((s, i) => s + i.pesoPlan, 0)
+    expect(Math.round(pesos)).toBe(100)
+    const lid = imp.find((i) => i.miembroId === 'mL')!
+    expect(lid.pesoPlan).toBe(0)
+    const b = imp.find((i) => i.miembroId === 'mB')!
+    expect(b.pendiente).toBeGreaterThan(0)
   })
 })
 

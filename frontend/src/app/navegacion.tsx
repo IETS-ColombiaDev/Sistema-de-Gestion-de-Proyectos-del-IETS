@@ -88,6 +88,7 @@ export function navProyecto(proyectoId: string): GrupoNav[] {
     {
       titulo: 'Equipo y desempeno',
       items: [
+        { ruta: `${b}/personas`, etiqueta: 'Personas y tracker', icono: <IconUsuario /> },
         { ruta: `${b}/seguimiento`, etiqueta: 'Seguimiento en vivo', icono: <IconPulso /> },
         { ruta: `${b}/desempeno`, etiqueta: 'Desempeno y ranking', icono: <IconTrofeo /> },
       ],
