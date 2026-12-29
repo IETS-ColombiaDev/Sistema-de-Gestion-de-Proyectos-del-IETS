@@ -36,6 +36,7 @@ import {
 import { Avatar, BadgeRol, BadgeTipo, Puntaje } from '@/modules/seguimiento/comunes'
 import { desempenoPorPersona, type DesempenoPersona } from '@/domain/desempeno'
 import Progreso from '@/components/Progreso'
+import { BotonDemoEquipoProyecto } from '@/components/BotonDemoEquipos'
 
 const VACIO: Partial<MiembroEquipo> = {
   perfil: '',
@@ -326,6 +327,9 @@ export default function Equipo() {
 
   return (
     <div className="hg-pila">
+      <div className="hg-fila hg-fila--fin">
+        <BotonDemoEquipoProyecto proyectoId={proyecto.id} tamano="sm" />
+      </div>
       <div className="hg-grid hg-grid--kpi">
         <KPICard etiqueta="Integrantes" valor={resumen.equipo.total} acento="#6366F1" />
         <KPICard

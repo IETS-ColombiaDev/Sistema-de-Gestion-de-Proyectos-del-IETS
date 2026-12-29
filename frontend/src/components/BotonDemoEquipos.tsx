@@ -61,3 +61,70 @@ export default function BotonDemoEquipos({ variante = 'outline' }: { variante?: 
     </>
   )
 }
+
+/**
+ * Boton "Cargar datos de prueba del equipo": llena el grupo desarrollador del
+ * proyecto actual (personas, responsables, avances, reportes y calificaciones)
+ * sin tocar los demas proyectos.
+ */
+export function BotonDemoEquipoProyecto({
+  proyectoId,
+  variante = 'outline',
+  tamano,
+}: {
+  proyectoId: string
+  variante?: 'outline' | 'primary' | 'secondary'
+  tamano?: 'sm'
+}) {
+  const toast = useToast()
+  const [confirmar, setConfirmar] = useState(false)
+  const [cargando, setCargando] = useState(false)
+
+  if (backendSolicitado() !== 'local') return null
+
+  const cargar = async () => {
+    setConfirmar(false)
+    setCargando(true)
+    try {
+      const { cargarDemoEquipoProyecto } = await import('@/data/demoSeguimiento')
+      const r = await cargarDemoEquipoProyecto(proyectoId)
+      toast.exito(
+        `Datos de prueba cargados: ${r.personas} personas, ${r.actividades} actividades, ${r.reportes} reportes y ${r.calificaciones} calificaciones.`,
+      )
+      setTimeout(() => window.location.reload(), 600)
+    } catch (e) {
+      toast.error((e as Error).message)
+      setCargando(false)
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variante={variante}
+        tamano={tamano}
+        icono={<IconEquipo size={15} />}
+        cargando={cargando}
+        onClick={() => setConfirmar(true)}
+      >
+        Cargar datos de prueba del equipo
+      </Button>
+      <ModalConfirmacion
+        abierto={confirmar}
+        titulo="Cargar datos de prueba del equipo desarrollador"
+        variante="primary"
+        textoConfirmar="Cargar datos de prueba"
+        mensaje={
+          <>
+            En <strong>este proyecto</strong> se designan personas del directorio (nombres y cargos del personal de
+            planta y contratistas ficticios) en los perfiles vacios —o se crea un equipo base si no hay—, se reparten
+            responsables, se simula el avance de lo ya iniciado y se <strong>reemplazan</strong> los reportes de
+            seguimiento y las calificaciones. Los demas proyectos no se tocan.
+          </>
+        }
+        onConfirmar={() => void cargar()}
+        onCerrar={() => setConfirmar(false)}
+      />
+    </>
+  )
+}

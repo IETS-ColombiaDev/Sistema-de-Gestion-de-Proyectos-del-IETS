@@ -497,3 +497,129 @@ function generarCalificaciones(
   return salida
 }
 
+
+// ---------------------------------------------------------------------------
+// Demo de equipo para UN proyecto (sin tocar el resto del entorno)
+// ---------------------------------------------------------------------------
+
+export interface ResultadoDemoEquipo {
+  personas: number
+  actividades: number
+  reportes: number
+  calificaciones: number
+}
+
+/** Perfiles por defecto cuando el proyecto no tiene grupo desarrollador. */
+const EQUIPO_BASE: { persona: string; perfil: string; rol: RolEnProyecto; horas: number; tarifa: number }[] = [
+  { persona: 'Cesar Huerfano Herrera', perfil: 'Lider de proyecto', rol: 'Lider de proyecto', horas: 60, tarifa: 90_000 },
+  { persona: 'Julian Rodriguez Artunduaga', perfil: 'Gestor de proyecto', rol: 'Gestor de proyecto', horas: 50, tarifa: 60_000 },
+  { persona: 'Adriana Ardila Sierra', perfil: 'Metodologa', rol: 'Metodologo', horas: 100, tarifa: 70_000 },
+  { persona: 'Grey Ceballos Garcia', perfil: 'Economista de la salud', rol: 'Coordinador tecnico', horas: 80, tarifa: 82_000 },
+  { persona: 'Laura Herrera Fajardo', perfil: 'Epidemiologa', rol: 'Analista', horas: 120, tarifa: 58_000 },
+  { persona: 'Valentina Rueda Ospina', perfil: 'Especialista en informacion', rol: 'Apoyo tecnico', horas: 80, tarifa: 50_000 },
+  { persona: 'Mateo Salcedo Rios', perfil: 'Analista junior', rol: 'Analista', horas: 140, tarifa: 38_000 },
+]
+
+/**
+ * Llena con datos de prueba el grupo desarrollador de un proyecto: designa
+ * personas del directorio en los perfiles vacios (o crea un equipo base),
+ * reparte responsables, simula avance en lo ya iniciado y regenera los
+ * reportes de seguimiento y las calificaciones del lider. Solo reemplaza el
+ * seguimiento y las calificaciones de ESTE proyecto.
+ */
+export async function cargarDemoEquipoProyecto(proyectoId: string): Promise<ResultadoDemoEquipo> {
+  const ad = await obtenerAdaptador()
+  const hoy = hoyISO()
+
+  // Directorio de personal: se agregan los que falten.
+  const existentes = new Set((await ad.listar<Persona & DocumentoBase>(rutas.personal())).map((p) => p.id))
+  const faltantes: Persona[] = PERSONAL_DEMO.filter((p) => !existentes.has(p.id)).map((p) => ({
+    ...meta(),
+    id: p.id,
+    nombre: p.nombre,
+    cargo: p.cargo,
+    vinculacion: p.vinculacion,
+    color: p.color,
+    activo: true,
+  }))
+  if (faltantes.length) await ad.guardarLote(rutas.personal(), faltantes as unknown as DocumentoBase[])
+
+  // Grupo desarrollador.
+  let equipo = (await ad.listar<MiembroEquipo & DocumentoBase>(rutas.equipo(proyectoId))).filter((m) => !m.eliminado)
+  if (equipo.length === 0) {
+    equipo = EQUIPO_BASE.map((it, i) => {
+      const per = personaDemo(it.persona)
+      return {
+        ...meta(),
+        id: `${proyectoId}-demo-eq${i + 1}`,
+        proyectoId,
+        perfil: it.perfil,
+        nombre: per.nombre,
+        porDesignar: false,
+        usuarioUid: null,
+        dedicacionHorasMes: it.horas,
+        mesesVinculacion: 8,
+        estadoVinculacion: per.vinculacion,
+        costoHora: it.tarifa,
+        rolProyecto: it.rol,
+        personaId: per.id,
+        cargoInstitucional: per.cargo,
+      } as MiembroEquipo & DocumentoBase
+    })
+  } else {
+    const usados = new Set(equipo.map((m) => m.personaId).filter(Boolean))
+    const libres = PERSONAL_DEMO.filter((p) => !usados.has(p.id))
+    let k = 0
+    const hayLider = equipo.some((m) => m.rolProyecto === 'Lider de proyecto')
+    equipo = equipo.map((m, i) => {
+      const conLider = !hayLider && i === 0 ? { rolProyecto: 'Lider de proyecto' as RolEnProyecto } : {}
+      if (!m.porDesignar && m.nombre) {
+        return { ...m, rolProyecto: m.rolProyecto ?? 'Analista', dedicacionHorasMes: m.dedicacionHorasMes || 80, ...conLider }
+      }
+      const per = libres[k++ % libres.length]
+      return {
+        ...m,
+        nombre: per.nombre,
+        porDesignar: false,
+        personaId: per.id,
+        cargoInstitucional: per.cargo,
+        estadoVinculacion: per.vinculacion,
+        rolProyecto: m.rolProyecto ?? 'Analista',
+        dedicacionHorasMes: m.dedicacionHorasMes || 80,
+        ...conLider,
+      }
+    })
+  }
+  await ad.guardarLote(rutas.equipo(proyectoId), equipo)
+  const lider = equipo.find((m) => m.rolProyecto === 'Lider de proyecto') ?? equipo[0]
+  const ejecutores = equipo.filter((m) => m.id !== lider.id)
+  const porId = new Map(equipo.map((m) => [m.id, m]))
+
+  // Actividades: responsables validos y avance coherente con el tiempo transcurrido.
+  const rnd = aleatorio(proyectoId.length * 31 + 7)
+  const acts = (await ad.listar<Actividad & DocumentoBase>(rutas.actividades(proyectoId))).filter((a) => !a.eliminado)
+  const actualizadas = acts.map((a, i) => {
+    const resp = (a.responsableId && porId.get(a.responsableId)) || (ejecutores.length ? ejecutores[i % ejecutores.length] : lider)
+    let avance = Number(a.avance) || 0
+    if (avance === 0 && a.fechaInicio && a.fechaFin && a.fechaInicio <= hoy) {
+      const total = Math.max(1, Date.parse(a.fechaFin) - Date.parse(a.fechaInicio))
+      const transcurrido = Math.min(1, (Date.parse(hoy) - Date.parse(a.fechaInicio)) / total)
+      avance = Math.max(5, Math.min(100, Math.round(transcurrido * 100 * (0.6 + rnd() * 0.5))))
+      if (avance > 92) avance = 100
+    }
+    return { ...a, responsableId: resp.id, responsableNombre: resp.nombre, avance }
+  })
+
+  const seg = generarSeguimiento(proyectoId, actualizadas, equipo, proyectoId.length + 13)
+  const cals = generarCalificaciones(proyectoId, seg.actividades, equipo, lider, seg.reportes, proyectoId.length + 3)
+  await ad.guardarLote(rutas.actividades(proyectoId), seg.actividades as unknown as DocumentoBase[])
+  await ad.vaciar(rutas.seguimiento(proyectoId))
+  await ad.vaciar(rutas.calificaciones(proyectoId))
+  await ad.guardarLote(rutas.seguimiento(proyectoId), seg.reportes as unknown as DocumentoBase[])
+  await ad.guardarLote(rutas.calificaciones(proyectoId), cals as unknown as DocumentoBase[])
+
+  const p = await ad.obtener<Proyecto & DocumentoBase>(rutas.proyectos(), proyectoId)
+  if (p) await ad.guardar(rutas.proyectos(), { ...p, liderNombre: lider.nombre })
+
+  return { personas: equipo.length, actividades: actualizadas.length, reportes: seg.reportes.length, calificaciones: cals.length }
+}

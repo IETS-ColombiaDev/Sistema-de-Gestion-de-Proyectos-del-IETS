@@ -31,6 +31,7 @@ import {
   Puntaje,
 } from './comunes'
 import { ModalCalificacion, ModalReporte } from './formularios'
+import { BotonDemoEquipoProyecto } from '@/components/BotonDemoEquipos'
 
 export default function Seguimiento() {
   const { datos, resumen, cargando, actualizadoEn } = useProyecto()
@@ -82,6 +83,7 @@ export default function Seguimiento() {
           <Link to={`/proyectos/${proyecto.id}/desempeno`} className="hg-t-sm">
             Ver desempeno y ranking →
           </Link>
+          <BotonDemoEquipoProyecto proyectoId={proyecto.id} tamano="sm" />
           {puedeReportar && (
             <Button
               variante="primary"
@@ -138,9 +140,12 @@ export default function Seguimiento() {
             texto="Asigne personas y cargos en el grupo desarrollador; luego asigneles actividades en el cronograma."
             icono={<IconEquipo size={24} />}
             accion={
-              <Link to={`/proyectos/${proyecto.id}/equipo`}>
-                <Button variante="primary">Ir al grupo desarrollador</Button>
-              </Link>
+              <div className="hg-fila">
+                <BotonDemoEquipoProyecto proyectoId={proyecto.id} variante="primary" />
+                <Link to={`/proyectos/${proyecto.id}/equipo`}>
+                  <Button variante="outline">Ir al grupo desarrollador</Button>
+                </Link>
+              </div>
             }
           />
         </Card>

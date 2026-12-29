@@ -31,6 +31,7 @@ import {
 import type { ActividadCalculada, ReporteSeguimiento } from '@/domain/types'
 import { Avatar, BadgeRol, BadgeTipo, colorPersona, haceCuanto, Puntaje } from '../seguimiento/comunes'
 import { ModalReporte } from '../seguimiento/formularios'
+import { BotonDemoEquipoProyecto } from '@/components/BotonDemoEquipos'
 
 const estadoDe = (a: ActividadCalculada) =>
   a.avance >= 100 ? 'Completada' : (a.estadoTrabajo ?? (a.avance > 0 ? 'En progreso' : 'Sin iniciar'))
@@ -68,9 +69,12 @@ export default function Personas() {
           texto="Asigne personas y cargos en el grupo desarrollador para ver su tracker individual."
           icono={<IconEquipo size={24} />}
           accion={
-            <Link to={`/proyectos/${proyecto.id}/equipo`}>
-              <Button variante="primary">Ir al grupo desarrollador</Button>
-            </Link>
+            <div className="hg-fila">
+              <BotonDemoEquipoProyecto proyectoId={proyecto.id} variante="primary" />
+              <Link to={`/proyectos/${proyecto.id}/equipo`}>
+                <Button variante="outline">Ir al grupo desarrollador</Button>
+              </Link>
+            </div>
           }
         />
       </Card>
@@ -93,9 +97,12 @@ export default function Personas() {
           <span className="hg-envivo__punto" />
           En vivo{actualizadoEn ? ` · actualizado ${actualizadoEn.toLocaleTimeString('es-CO')}` : ''}
         </span>
-        <Link to={`/proyectos/${proyecto.id}/seguimiento`} className="hg-t-sm">
-          Ver muro de seguimiento →
-        </Link>
+        <div className="hg-fila">
+          <Link to={`/proyectos/${proyecto.id}/seguimiento`} className="hg-t-sm">
+            Ver muro de seguimiento →
+          </Link>
+          <BotonDemoEquipoProyecto proyectoId={proyecto.id} tamano="sm" />
+        </div>
       </div>
 
       <div className="hg-grid hg-grid--kpi">
